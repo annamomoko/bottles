@@ -28,9 +28,9 @@ h1{font:600 clamp(28px,4vw,44px)/1.05 Spectral,Georgia,serif;margin:0 0 6px;text
 button,select{font:500 15px Inter,sans-serif;min-height:44px;min-width:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
 button:hover,select:hover{border-color:var(--acc)}
 button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0d0e18)}
 .keys button{min-width:50px;padding:0 8px}
-.lvl{padding-bottom:14px}.lvl .seg button{min-height:48px;padding:0 20px;font-size:16px}.bar .row{gap:6px 14px}.bar .keys{gap:6px}
+.lvl{padding-bottom:14px;display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:space-between;align-items:center}#themes button{min-height:44px;padding:0 14px;font-size:15px}.lvl .seg button{min-height:48px;padding:0 20px;font-size:16px}.bar .row{gap:6px 14px}.bar .keys{gap:6px}
 .seg{gap:0!important}.seg button{border-radius:0;margin-left:-1px;font-weight:600}.seg button:first-child{border-radius:10px 0 0 10px}.seg button:last-child{border-radius:0 10px 10px 0}.seg small{font-weight:400;opacity:.7;margin-left:4px}
 .toc{display:flex;gap:16px;overflow-x:auto;font-size:14px;padding-top:4px}
 .toc a{flex:none;color:var(--acc);text-decoration:none}
@@ -57,7 +57,7 @@ input[type=range]{accent-color:var(--acc);width:110px}
   <h1>Piano phrases in every key</h1>
   <p class="sub">Pick a level, a mode and a key, and every phrase is re-engraved: key signature, notes, accidentals, chord symbols and Roman numerals. Each phrase can also take its own key.</p>
 </header>
-<div class="wrap lvl"><div class="row seg" id="levels" role="group" aria-label="Level"></div></div>
+<div class="wrap lvl"><div class="row seg" id="levels" role="group" aria-label="Level"></div><div class="row seg" id="themes" role="group" aria-label="Screen theme"></div></div>
 <div class="bar"><div class="wrap">
   <div class="row"><div class="row seg" id="modes" role="group" aria-label="Mode"></div><div class="row seg" id="octs" role="group" aria-label="Register"></div>
     <label for="tempo" style="font-size:14px;color:var(--mut)">Tempo <span id="bpm">96</span></label><input id="tempo" type="range" min="50" max="160" value="96"></div>
@@ -203,7 +203,8 @@ const parse=s=>{const m=/^([A-G])(bb|b|#|x)?(-?\d)$/.exec(s);const a={bb:-2,b:-1
 const parseName=s=>{const l=LET.indexOf(s[0]),a=s.slice(1)==='#'?1:s.slice(1)==='b'?-1:0;return{l,a}};
 
 const LEVELS=[['beginner','Beginner'],['intermediate','Intermediate'],['advanced','Advanced']];
-const st={pc:2,oct:0,own:{},mode:'written',level:'beginner'};
+const st={pc:2,oct:0,own:{},mode:'written',level:'beginner',theme:'auto'};
+const hostTheme=document.documentElement.getAttribute('data-theme');
 try{const s=JSON.parse(localStorage.getItem('phraseKeys')||'null');if(s&&typeof s.pc==='number')Object.assign(st,s)}catch(e){}
 const fromHash=()=>{const h=location.hash.slice(1);if(LEVELS.some(l=>l[0]===h))st.level=h};
 fromHash();
@@ -361,7 +362,10 @@ function build(){
   document.getElementById('toc').innerHTML=ps.map(p=>`<a href="#${p.id}" data-jump="${p.id}">${p.title}</a>`).join('');
   draw();
 }
+function applyTheme(){const r=document.documentElement;if(st.theme==='auto'){if(hostTheme)r.setAttribute('data-theme',hostTheme);else r.removeAttribute('data-theme')}else r.setAttribute('data-theme',st.theme)}
 function draw(){
+  applyTheme();
+  document.getElementById('themes').innerHTML=[['auto','Auto'],['light','☀ Light'],['dark','☾ Dark']].map(([v,l])=>`<button type="button" data-theme-set="${v}" aria-pressed="${st.theme===v}"${v==='auto'?' title="Follow the system setting"':''}>${l}</button>`).join('');
   document.getElementById('levels').innerHTML=LEVELS.map(([v,l])=>`<button type="button" data-level="${v}" aria-pressed="${st.level===v}">${l} <small>${PHRASES.filter(p=>(p.level||'beginner')===v).length}</small></button>`).join('');
   document.getElementById('modes').innerHTML=[['written','As written'],['major','Major'],['minor','Minor']].map(([v,l])=>`<button type="button" data-mode="${v}" aria-pressed="${st.mode===v}">${l}</button>`).join('');
   document.getElementById('keys').innerHTML=PCLBL.map((l,i)=>`<button type="button" data-pc="${i}" aria-pressed="${st.pc===i}">${l}</button>`).join('');
@@ -376,6 +380,7 @@ function draw(){
 }
 document.addEventListener('click',e=>{const t=e.target.closest('button,a[data-jump]');if(!t)return;
   if(t.dataset.jump){e.preventDefault();document.getElementById(t.dataset.jump).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return}
+  if(t.dataset.themeSet){st.theme=t.dataset.themeSet;draw();return}
   if(t.dataset.level){st.level=t.dataset.level;stop();build();scrollTo({top:0})}
   else if(t.dataset.mode){st.mode=t.dataset.mode;stop();draw()}
   else if(t.dataset.pc){st.pc=+t.dataset.pc;stop();draw()}
