@@ -37,6 +37,7 @@ button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:li
 .toc a:hover{text-decoration:underline}
 section.ph{padding:28px 0 18px;border-top:1px solid var(--line)}
 section.ph:first-of-type{border-top:0}
+.grp{padding:30px 0 4px}.grp h2{font:600 clamp(26px,3.2vw,36px)/1.1 Spectral,Georgia,serif;margin:0;color:var(--acc)}.grp p{margin:6px 0 0;color:var(--mut);max-width:75ch}
 .ph h2{font:600 clamp(22px,2.6vw,30px)/1.15 Spectral,Georgia,serif;margin:0}
 .ph .meta{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:4px 0 4px}
 .ph .meta b{font:600 18px Spectral,Georgia,serif;color:var(--acc)}
@@ -190,6 +191,280 @@ nb('neighbors-min7','Neighbor notes for minor 7th chords','Cm7',['C3','Eb3','G3'
   ['B3','C4','D4','Eb4','F#4','G4','A4','Bb4'],['Db4','C4','E4','Eb4','Ab4','G4','B4','Bb4'],
   'Over a minor 7th the 3rd is E♭, so its neighbors become D below and E above.')
 );
+
+// ===== Exercises: "Taking It Out – Part 1" (written starting on D, D half-whole diminished scale) =====
+{
+const LT='CDEFGAB',NT=[0,2,4,5,7,9,11];
+const pn=s=>{const m=/^([A-G])(bb|b|#|x)?(-?\d)$/.exec(s);const l=LT.indexOf(m[1]),a={bb:-2,b:-1,'#':1,x:2}[m[2]]||0,o=+m[3];return{l,a,o,midi:12*(o+1)+NT[l]+a}};
+const ACCS={'-2':'bb','-1':'b','0':'','1':'#','2':'x'};
+const Q={m7:[3,7,10],maj7:[4,7,11],'maj7#5':[4,8,11],m7b5:[3,6,10],dim7:[3,6,9]};
+const SYM={m7:'m7',maj7:'maj7','maj7#5':'maj7#5',m7b5:'m7b5',dim7:'°7'};
+const tones=(root,q)=>{const r=pn(root);return[root,...Q[q].map((iv,k)=>{const st=2*(k+1),L=r.l+st,l=L%7,o=r.o+Math.floor(L/7),a=r.midi+iv-(12*(o+1)+NT[l]);return LT[l]+ACCS[a]+o})]};
+const nm=root=>root.replace(/-?\d$/,'');
+const up=(root,q)=>tones(root,q);                                   // root, 3rd, 5th, 7th
+const dn=(root,q)=>tones(root,q).reverse();                         // 7th down to root
+const S16=(notes,t0,beam)=>notes.map((n,i)=>E(t0+i*.25,.25,[n],{beam}));
+const SHARP={roots:['D4','Eb4','F4','F#4','G#4','A4','B4','C5'],top:['D5','C5','B4','A4','G#4','F#4','F4','Eb4'],
+  bUp:['D3','Eb3','F3','F#3','G#3','A3','B3','C4'],bDn:['D4','C4','B3','A3','G#3','F#3','F3','Eb3']};
+const FLAT={roots:['D4','Eb4','F4','Gb4','Ab4','A4','B4','C5'],top:['D5','C5','B4','A4','Ab4','Gb4','F4','Eb4'],
+  bUp:['D3','Eb3','F3','Gb3','Ab3','A3','B3','C4'],bDn:['D4','C4','B3','A3','Ab3','Gb3','F3','Eb3']};
+const P2=['D2','A2'],P3=['D2','A2','D3'];
+const G1='Exercise 1 · Taking It Out, Part 1';
+const GN='Everything is built on the D half-whole diminished scale (D E♭ F F♯ G♯ A B C). The bass walks the scale up and back while the right hand plays a chord on every step. Choose any start note: the whole exercise moves with it.';
+// one beat of chords/arpeggios
+const chordBar=(R,from,q,ts,extra)=>({rh:R.map((r,i)=>E(i,1,up(r,q))),chords:R.map((r,i)=>({t:i,s:nm(r)+SYM[q]})),ts});
+const mk=(o)=>Object.assign({symSize:16,level:'exercises',group:G1,groupNote:GN,mode:'major',home:'D',keyless:true,fixedMode:true,staves:'grand',time:true,autoW:true},o);
+const withLH=(m,bass,durs)=>Object.assign(m,{lh:bass.map((b,i)=>E(durs?durs[i][0]:i,durs?durs[i][1]:1,[b]))});
+// --- chords sections
+const chordsSec=(sc,q,shape)=>{const ms=[];
+  const blk=(roots,bass,t0=0)=>({rh:roots.map((r,i)=>E(t0+i,1,up(r,q))),lh:bass.map((b,i)=>E(t0+i,1,[b])),chords:roots.map((r,i)=>({t:t0+i,s:nm(r)+SYM[q]}))});
+  if(shape==='5bars'){
+    ms.push({...blk(sc.roots.slice(0,4),sc.bUp.slice(0,4)),ts:'4/4'},blk(sc.roots.slice(4),sc.bUp.slice(4)),blk(sc.top.slice(0,4),sc.bDn.slice(0,4)),blk(sc.top.slice(4),sc.bDn.slice(4)),
+      {rh:[E(0,4,up('D4',q))],lh:[E(0,4,['D3'])],chords:[{t:0,s:'D'+SYM[q]}],bar:'final'});
+  }else{ // major 7: 4/4, 6/4 (+D half), 4/4, 6/4 (+D half)
+    const b2=blk(sc.roots.slice(4),sc.bUp.slice(4));b2.rh.push(E(4,2,up('D5',q)));b2.lh.push(E(4,2,['D4']));b2.chords.push({t:4,s:'D'+SYM[q]});
+    const b4=blk(sc.top.slice(4),sc.bDn.slice(4));b4.rh.push(E(4,2,up('D4',q)));b4.lh.push(E(4,2,['D3']));b4.chords.push({t:4,s:'D'+SYM[q]});
+    ms.push({...blk(sc.roots.slice(0,4),sc.bUp.slice(0,4))},{...b2,len:6,ts:'6/4'},{...blk(sc.top.slice(0,4),sc.bDn.slice(0,4)),ts:'4/4'},{...b4,len:6,ts:'6/4',bar:'final'});
+  }
+  return ms};
+// --- arpeggio bars
+const arpUp=(roots,q,t0=0)=>roots.flatMap((r,i)=>S16(up(r,q),t0+i,'u'+i));
+const arpDn=(tops,q,t0=0)=>tops.flatMap((r,i)=>S16(dn(r,q),t0+i,'d'+i));
+const syms=(roots,q,t0=0)=>roots.map((r,i)=>({t:t0+i,s:nm(r)+SYM[q]}));
+const arpSec=(sc,q)=>[
+  {ts:'4/4',rh:arpUp(sc.roots.slice(0,4),q),lh:sc.bUp.slice(0,4).map((b,i)=>E(i,1,[b])),chords:syms(sc.roots.slice(0,4),q)},
+  {ts:'5/4',len:5,rh:[...arpUp(sc.roots.slice(4),q),E(4,1,['D5'])],lh:[...sc.bUp.slice(4).map((b,i)=>E(i,1,[b])),E(4,1,['D4'])],chords:syms(sc.roots.slice(4),q)},
+  {ts:'4/4',rh:arpDn(sc.top.slice(0,4),q),lh:sc.bDn.slice(0,4).map((b,i)=>E(i,1,[b])),chords:syms(sc.top.slice(0,4),q)},
+  {rh:arpDn(sc.top.slice(4),q),lh:sc.bDn.slice(4).map((b,i)=>E(i,1,[b])),chords:syms(sc.top.slice(4),q)},
+  {rh:[E(0,4,['D4'])],lh:[E(0,4,['D3'])],bar:'final'}];
+const ped=(notes,t,d,tie=true)=>E(t,d,notes,{tie});
+
+PHRASES.push(
+mk({id:'ex1-intro',short:'Intro: the scale',title:'Introduction: the diminished scale',bar:3,systems:[3],
+ blurb:'Both hands, an octave apart, play the half-whole diminished scale up and back down.',
+ measures:[
+  {ts:'4/4',rh:[...run(['D4','Eb4','F4','F#4'],0,'a'),...run(['G#4','A4','B4','C5'],2,'b')],lh:[...run(['D3','Eb3','F3','F#3'],0,'a'),...run(['G#3','A3','B3','C4'],2,'b')]},
+  {rh:[...run(['D5','C5','B4','A4'],0,'a'),...run(['G#4','F#4','F4','Eb4'],2,'b')],lh:[...run(['D4','C4','B3','A3'],0,'a'),...run(['G#3','F#3','F3','Eb3'],2,'b')]},
+  {rh:[E(0,4,['D4'])],lh:[E(0,4,['D3'])],bar:'final'}]}),
+mk({id:'ex1-m7-chords',short:'Minor 7 chords',title:'Minor 7 chords',bar:7,systems:[3,2],
+ blurb:'A root-position minor 7 chord on every note of the scale, over the bass walking the scale.',measures:chordsSec(SHARP,'m7','5bars')}),
+mk({id:'ex1-m7-arp',short:'Minor 7 arpeggios',title:'Minor 7 arpeggios',bar:13,systems:[2,2,1],
+ blurb:'The same chords broken into sixteenth notes: up from the root on the way up, down from the 7th on the way back.',measures:arpSec(SHARP,'m7')}),
+mk({id:'ex1-m7-pedal',short:'Minor 7 over a pedal',title:'Minor 7 arpeggios over a pedal',bar:19,systems:[2,2,2],
+ blurb:'The arpeggios again, now over a held D pedal in the left hand.',measures:[
+  {ts:'4/4',rh:[R(0,2),...arpUp(['D4','Eb4'],'m7',2)],lh:[ped(P2,0,4)],chords:syms(['D4','Eb4'],'m7',2)},
+  {rh:arpUp(['F4','F#4','G#4','A4'],'m7'),lh:[ped(P2,0,4)],chords:syms(['F4','F#4','G#4','A4'],'m7')},
+  {rh:[...arpUp(['B4','C5'],'m7'),E(2,2,['D5'])],lh:[ped(P2,0,4)],chords:syms(['B4','C5'],'m7')},
+  {rh:arpDn(['D5','C5','B4','A4'],'m7'),lh:[ped(P3,0,4)],chords:syms(['D5','C5','B4','A4'],'m7')},
+  {rh:arpDn(['G#4','F#4','F4','Eb4'],'m7'),lh:[ped(P3,0,4)],chords:syms(['G#4','F#4','F4','Eb4'],'m7')},
+  {rh:[E(0,4,['D4'])],lh:[E(0,4,P3)],bar:'final'}]}),
+mk({id:'ex1-maj7-chords',short:'Major 7 chords',title:'Major 7 chords',bar:26,systems:[2,2],
+ blurb:'Major 7 chords on the same scale, here spelled with G♭ and A♭. The 6/4 bars land on D major 7.',measures:chordsSec(FLAT,'maj7','6/4')}),
+mk({id:'ex1-maj7-arp',short:'Major 7 arpeggios',title:'Major 7 arpeggios',bar:30,systems:[2,2,1],
+ blurb:'Major 7 arpeggios up from the root, then down from the 7th.',measures:arpSec(FLAT,'maj7')}),
+mk({id:'ex1-maj7-pedal',short:'Major 7 over a pedal',title:'Major 7 arpeggios over a pedal',bar:35,systems:[2,2,1],
+ blurb:'Starting on beat 2 over a D pedal, then turning round on a held D.',measures:[
+  {ts:'5/4',len:5,rh:[R(0,1),...arpUp(['D4','Eb4','F4','Gb4'],'maj7',1)],lh:[ped(P3,0,4),ped(P3,4,1)],chords:syms(['D4','Eb4','F4','Gb4'],'maj7',1)},
+  {ts:'4/4',rh:arpUp(['Ab4','A4','B4','C5'],'maj7'),lh:[ped(P3,0,4)],chords:syms(['Ab4','A4','B4','C5'],'maj7')},
+  {rh:[E(0,2,['D5']),...arpDn(['D5','C5'],'maj7',2)],lh:[ped(P3,0,1),ped(P3,1,3)],chords:syms(['D5','C5'],'maj7',2)},
+  {rh:arpDn(['B4','A4','Ab4','Gb4'],'maj7'),lh:[ped(P3,0,4)],chords:syms(['B4','A4','Ab4','Gb4'],'maj7')},
+  {rh:[...arpDn(['F4','Eb4'],'maj7'),E(2,2,['D4'])],lh:[E(0,4,P3)],chords:syms(['F4','Eb4'],'maj7'),bar:'final'}]}),
+mk({id:'ex1-maj7s5-chords',short:'Major 7♯5 chords',title:'Major 7♯5 chords',bar:41,systems:[2,2,1],
+ blurb:'Major 7 chords with a raised 5th. Look out for E♯ and F𝄪 (shown as G) on A and B.',measures:chordsSec(FLAT,'maj7#5','5bars')}),
+(()=>{const q='maj7#5',seq=[...dn('C5',q).slice(0)];
+  // continuous descending stream: D chord's 5th,3rd,root, then each next chord from its 7th down
+  const stream=[...dn('D5',q).slice(1),...['C5','B4','A4','Ab4','Gb4','F4','Eb4'].flatMap(r=>dn(r,q))];
+  const m48=[...S16(up('D5',q),0,'a0'),...stream.slice(0,12).map((n,i)=>E(1+i*.25,.25,[n],{beam:'b'+Math.floor(i/4)}))];
+  const m49=stream.slice(12,28).map((n,i)=>E(i*.25,.25,[n],{beam:'c'+Math.floor(i/4)}));
+  const m50=[...stream.slice(28).map((n,i)=>E(i*.25,.25,[n],{beam:'e'})),E(.75,.25,['D4'],{beam:'e',tie:true}),E(1,3,['D4'])];
+  return mk({id:'ex1-maj7s5-pedal',short:'Major 7♯5 over a pedal',title:'Major 7♯5 arpeggios over a pedal',bar:46,systems:[2,1,2],
+   blurb:'Up the scale in arpeggios, then one unbroken descending line that runs through every chord from its 7th down.',measures:[
+   {ts:'5/4',len:5,rh:[R(0,1),...arpUp(['D4','Eb4','F4','Gb4'],q,1)],lh:[ped(P2,0,4),ped(P2,4,1)],chords:syms(['D4','Eb4','F4','Gb4'],q,1)},
+   {ts:'4/4',rh:arpUp(['Ab4','A4','B4','C5'],q),lh:[ped(P2,0,4)],chords:syms(['Ab4','A4','B4','C5'],q)},
+   {rh:m48,lh:[ped(P2,0,4)],chords:[{t:0,s:'D'+SYM[q]},{t:1.75,s:'C'+SYM[q]},{t:2.75,s:'B'+SYM[q]},{t:3.75,s:'A'+SYM[q]}]},
+   {rh:m49,lh:[ped(P2,0,4)],chords:[{t:.75,s:'Ab'+SYM[q]},{t:1.75,s:'Gb'+SYM[q]},{t:2.75,s:'F'+SYM[q]},{t:3.75,s:'Eb'+SYM[q]}]},
+   {rh:m50,lh:[E(0,4,P2)],bar:'final'}]})})(),
+mk({id:'ex1-m7b5-chords',short:'Half-diminished chords',title:'Half-diminished (m7♭5) chords',bar:52,systems:[2,2,1],
+ blurb:'Half-diminished chords on every scale step. E♭ half-diminished uses A instead of B𝄫.',measures:chordsSec(SHARP,'m7b5','5bars')}),
+(()=>{const q='m7b5';return mk({id:'ex1-m7b5-arp',short:'Half-diminished arpeggios',title:'Half-diminished arpeggios',bar:57,systems:[2,2,1],
+ blurb:'Up the scale in arpeggios, then a turn at the top on D and back down from each 7th.',measures:[
+  {ts:'4/4',rh:arpUp(SHARP.roots.slice(0,4),q),lh:SHARP.bUp.slice(0,4).map((b,i)=>E(i,1,[b])),chords:syms(SHARP.roots.slice(0,4),q)},
+  {rh:arpUp(SHARP.roots.slice(4),q),lh:SHARP.bUp.slice(4).map((b,i)=>E(i,1,[b])),chords:syms(SHARP.roots.slice(4),q)},
+  {rh:[...S16(up('D5',q),0,'a'),E(1,.25,['Ab5'],{beam:'b'}),E(1.25,.25,['F5'],{beam:'b'}),E(1.5,.5,['D5'],{beam:'b'}),...arpDn(['C5','B4'],q,2)],lh:[E(0,2,['D4']),E(2,1,['C4']),E(3,1,['B3'])],chords:syms(['D5','C5','B4'],q).map((c,i)=>i?{...c,t:c.t+1}:c)},
+  {rh:arpDn(['A4','G#4','F#4','F4'],q),lh:['A3','G#3','F#3','F3'].map((b,i)=>E(i,1,[b])),chords:syms(['A4','G#4','F#4','F4'],q)},
+  {rh:[...S16(dn('Eb4',q),0,'a'),E(1,3,['D4'])],lh:[E(0,1,['Eb3']),E(1,3,['D3'])],chords:syms(['Eb4'],q),bar:'final'}]})})(),
+(()=>{const q='m7b5';return mk({id:'ex1-m7b5-pedal',short:'Half-diminished over a pedal',title:'Half-diminished arpeggios over a pedal',bar:62,systems:[2,2,1],
+ blurb:'In 5/4 over a D pedal: up the scale from beat 2, a held D, then down from each 7th.',measures:[
+  {ts:'5/4',len:5,rh:[R(0,1),...arpUp(SHARP.roots.slice(0,4),q,1)],lh:[ped(P3,0,4),ped(P3,4,1)],chords:syms(SHARP.roots.slice(0,4),q,1)},
+  {len:5,rh:[...arpUp(SHARP.roots.slice(4),q),E(4,1,['D5'])],lh:[ped(P3,0,4),ped(P3,4,1)],chords:syms(SHARP.roots.slice(4),q)},
+  {ts:'4/4',rh:arpDn(SHARP.top.slice(0,4),q),lh:[ped(P3,0,4)],chords:syms(SHARP.top.slice(0,4),q)},
+  {rh:arpDn(SHARP.top.slice(4),q),lh:[ped(P3,0,4)],chords:syms(SHARP.top.slice(4),q)},
+  {rh:[E(0,4,['D4'])],lh:[E(0,4,P3)],bar:'final'}]})})()
+);
+
+// ---------- shared helpers for Parts 2 & 3 ----------
+const s16=(notes,t0)=>notes.map((n,i)=>E(t0+i*.25,.25,[n],{beam:'k'+Math.floor(t0+i*.25+1e-6)}));
+const e816=(a,b,c,t0)=>[E(t0,.5,[a],{beam:'h'+t0}),E(t0+.5,.25,[b],{beam:'h'+t0}),E(t0+.75,.25,[c],{beam:'h'+t0})];   // 8th + two 16ths
+const s1618=(a,b,c,t0)=>[E(t0,.25,[a],{beam:'g'+t0}),E(t0+.25,.25,[b],{beam:'g'+t0}),E(t0+.5,.5,[c],{beam:'g'+t0})]; // two 16ths + 8th
+const qs=(notes,t0=0)=>notes.map((n,i)=>E(t0+i,1,[n]));
+const cs_=(list)=>list.map(([t,r,q])=>({t,s:r+SYM[q]}));
+const UPA=(roots,q,t0=0)=>roots.flatMap((r,i)=>s16(up(r,q),t0+i));
+const DNA=(tops,q,t0=0)=>tops.flatMap((r,i)=>s16(dn(r,q),t0+i));
+const SY=(roots,q,t0=0)=>roots.map((r,i)=>({t:t0+i,s:nm(r)+SYM[q]}));
+const blk=(roots,q,t0=0)=>roots.map((r,i)=>E(t0+i,1,up(r,q)));
+const WH=(n)=>E(0,4,[n]);
+
+// ===== Exercise 2: whole-tone scale =====
+const G2='Exercise 2 · Taking It Out, Part 2';
+const GN2='Built on the D whole-tone scale (D E F♯ G♯ B♭ C): six notes, each a whole step apart, so every phrase reaches the octave in six steps.';
+const mk2=o=>mk(Object.assign({group:G2,groupNote:GN2},o));
+const W={up:['D4','E4','F#4','G#4','Bb4','C5'],bUp:['D3','E3','F#3','G#3','Bb3','C4']};
+// chord pages for the 6-step scale: [4 up] [2 up + D half] [D C Bb G# down] [F# E + D half]
+const wtChords=(q,r)=>{const R=r||{};const u=R.up||W.up,bu=R.bUp||W.bUp,d=R.dn||['D5','C5','Bb4','G#4','F#4','E4'],bd=R.bDn||['D4','C4','Bb3','G#3','F#3','E3'];return[
+ {ts:'4/4',rh:blk(u.slice(0,4),q),lh:qs(bu.slice(0,4)),chords:SY(u.slice(0,4),q)},
+ {rh:[...blk(u.slice(4),q),E(2,2,up('D5',q))],lh:[...qs(bu.slice(4)),E(2,2,['D4'])],chords:[...SY(u.slice(4),q),{t:2,s:'D'+SYM[q]}]},
+ {rh:blk(d.slice(0,4),q),lh:qs(bd.slice(0,4)),chords:SY(d.slice(0,4),q)},
+ {rh:[...blk(d.slice(4),q),E(2,2,up('D4',q))],lh:[...qs(bd.slice(4)),E(2,2,['D3'])],chords:[...SY(d.slice(4),q),{t:2,s:'D'+SYM[q]}],bar:'final'}]};
+// maj7 / dim7 shape: [4 up] [x C D C] [x y z w] [D whole]
+const wtChords2=(q,up4,b4,r2,b2,r3,b3)=>[
+ {ts:'4/4',rh:blk(up4,q),lh:qs(b4),chords:SY(up4,q)},
+ {rh:blk(r2,q),lh:qs(b2),chords:SY(r2,q)},
+ {rh:blk(r3,q),lh:qs(b3),chords:SY(r3,q)},
+ {rh:[E(0,4,up('D4',q))],lh:[WH('D3')],chords:[{t:0,s:'D'+SYM[q]}],bar:'final'}];
+
+PHRASES.push(
+mk2({id:'ex2-intro',short:'Intro: whole-tone scale',title:'Introduction: the whole-tone scale',bar:2,systems:[2],
+ blurb:'Both hands an octave apart, up the whole-tone scale and back to D.',measures:[
+  {ts:'4/4',rh:[...run(['D4','E4','F#4','G#4'],0,'a'),...run(['Bb4','C5','D5','C5'],2,'b')],lh:[...run(['D3','E3','F#3','G#3'],0,'a'),...run(['Bb3','C4','D4','C4'],2,'b')]},
+  {rh:[...run(['Bb4','G#4','F#4','E4'],0,'a'),E(2,2,['D4'])],lh:[...run(['Bb3','G#3','F#3','E3'],0,'a'),E(2,2,['D3'])],bar:'final'}]}),
+mk2({id:'ex2-m7-chords',short:'Minor 7 chords',title:'Minor 7 chords',bar:5,systems:[2,2],blurb:'A minor 7 chord on each step of the whole-tone scale.',measures:wtChords('m7')}),
+mk2({id:'ex2-m7-arp',short:'Minor 7 arpeggios',title:'Minor 7 arpeggios',bar:10,systems:[2,2],blurb:'Arpeggios up from the root, then down from the 7th.',measures:[
+  {ts:'4/4',rh:UPA(W.up.slice(0,4),'m7'),lh:qs(W.bUp.slice(0,4)),chords:SY(W.up.slice(0,4),'m7')},
+  {rh:[...UPA(W.up.slice(4),'m7'),E(2,2,['D5'])],lh:[...qs(W.bUp.slice(4)),E(2,2,['D4'])],chords:SY(W.up.slice(4),'m7')},
+  {rh:DNA(['D5','C5','Bb4','G#4'],'m7'),lh:qs(['D4','C4','Bb3','G#3']),chords:SY(['D5','C5','Bb4','G#4'],'m7')},
+  {rh:[...DNA(['F#4','E4','D4'],'m7').map((e,i)=>i===11?{...e,tie:true}:e),E(3,1,['D4'])],lh:[...qs(['F#3','E3']),E(2,2,['D3'])],chords:SY(['F#4','E4','D4'],'m7'),bar:'final'}]}),
+mk2({id:'ex2-m7-pedal',short:'Minor 7 over a pedal',title:'Minor 7 arpeggios over a pedal',bar:15,systems:[2,2],blurb:'The arpeggios over a held D pedal.',measures:[
+  {ts:'4/4',rh:[R(0,1),...UPA(['D4','E4','F#4'],'m7',1)],lh:[ped(P3,0,4)],chords:SY(['D4','E4','F#4'],'m7',1)},
+  {rh:[...UPA(['G#4','Bb4','C5'],'m7'),E(3,1,['D5'])],lh:[ped(P3,0,4)],chords:SY(['G#4','Bb4','C5'],'m7')},
+  {rh:DNA(['D5','C5','Bb4','G#4'],'m7'),lh:[ped(P3,0,4)],chords:SY(['D5','C5','Bb4','G#4'],'m7')},
+  {rh:[...DNA(['F#4','E4'],'m7'),E(2,2,['D4'])],lh:[E(0,4,P3)],chords:SY(['F#4','E4'],'m7'),bar:'final'}]}),
+mk2({id:'ex2-maj7-chords',short:'Major 7 chords',title:'Major 7 chords',bar:20,systems:[2,2],blurb:'Major 7 chords on the whole-tone scale, with A♭ in place of G♯.',
+ measures:wtChords2('maj7',['D4','E4','F#4','Ab4'],['D3','E3','F#3','Ab3'],['Bb4','C5','D5','C5'],['Bb3','C4','D4','C4'],['Bb4','Ab4','F#4','E4'],['Bb3','Ab3','F#3','E3'])}),
+mk2({id:'ex2-maj7-arp',short:'Major 7 arpeggios',title:'Major 7 arpeggios',bar:24,systems:[2,2],blurb:'Up the scale in arpeggios to a held C♯, then down from each 7th.',measures:[
+  {ts:'4/4',rh:UPA(['D4','E4','F#4','Ab4'],'maj7'),lh:qs(['D3','E3','F#3','Ab3']),chords:SY(['D4','E4','F#4','Ab4'],'maj7')},
+  {rh:[...UPA(['Bb4','C5','D5'],'maj7').map((e,i)=>i===11?{...e,tie:true}:e),E(3,1,['C#6'])],lh:[...qs(['Bb3','C4']),E(2,2,['D4'])],chords:SY(['Bb4','C5','D5'],'maj7')},
+  {rh:DNA(['D5','C5','Bb4','Ab4'],'maj7'),lh:qs(['D4','C4','Bb3','Ab3']),chords:SY(['D5','C5','Bb4','Ab4'],'maj7')},
+  {rh:[...DNA(['Gb4','E4'],'maj7'),E(2,2,['D4'])],lh:[...qs(['Gb3','E3']),E(2,2,['D3'])],chords:SY(['Gb4','E4'],'maj7'),bar:'final'}]}),
+(()=>{const q='maj7',st=[...dn('D5',q).slice(1),...['C5','Bb4','Ab4','Gb4','E4'].flatMap(r=>dn(r,q))];
+ return mk2({id:'ex2-maj7-pedal',short:'Major 7 over a pedal',title:'Major 7 arpeggios over a pedal',bar:28,systems:[1,2,2],blurb:'After a bar’s rest: up the scale over the pedal, then one continuous line down through every chord.',measures:[
+  {ts:'4/4',rh:[R(0,4)],lh:[R(0,4)]},
+  {rh:[R(0,1),...UPA(['D4','E4','F#4'],q,1)],lh:[ped(P3,0,4)],chords:SY(['D4','E4','F#4'],q,1)},
+  {rh:UPA(['Ab4','Bb4','C5','D5'],q),lh:[ped(P3,0,4)],chords:SY(['Ab4','Bb4','C5','D5'],q)},
+  {rh:s16(st.slice(0,16),0),lh:[ped(P3,0,4)],chords:cs_([[.75,'C',q],[1.75,'Bb',q],[2.75,'Ab',q],[3.75,'Gb',q]])},
+  {rh:[...s16([...st.slice(16),'D4'],0).map((e,i)=>i===7?{...e,tie:true}:e),E(2,2,['D4'])],lh:[E(0,4,P3)],chords:cs_([[.75,'E',q]]),bar:'final'}]})})(),
+mk2({id:'ex2-maj7s5-chords',short:'Major 7♯5 chords',title:'Major 7♯5 chords',bar:34,systems:[2,2],blurb:'Augmented major 7 chords on the whole-tone scale (G♭ and A♭ spelling).',
+ measures:wtChords('maj7#5',{up:['D4','E4','Gb4','Ab4','Bb4','C5'],bUp:['D3','E3','Gb3','Ab3','Bb3','C4'],dn:['D5','C5','Bb4','Ab4','Gb4','E4'],bDn:['D4','C4','Bb3','Ab3','Gb3','E3']})}),
+mk2({id:'ex2-maj7s5-arp',short:'Major 7♯5 arpeggios',title:'Major 7♯5 arpeggios',bar:38,systems:[2,2],blurb:'Up to a held C♯, then down from each 7th and home to D.',measures:[
+  {ts:'4/4',rh:UPA(['D4','E4','Gb4','Ab4'],'maj7#5'),lh:qs(['D3','E3','Gb3','Ab3']),chords:SY(['D4','E4','Gb4','Ab4'],'maj7#5')},
+  {rh:[...UPA(['Bb4','C5','D5'],'maj7#5').map((e,i)=>i===11?{...e,tie:true}:e),E(3,1,['C#6'])],lh:[...qs(['Bb3','C4']),E(2,2,['D4'])],chords:SY(['Bb4','C5','D5'],'maj7#5')},
+  {rh:DNA(['D5','C5','Bb4','Ab4'],'maj7#5'),lh:qs(['D4','C4','Bb3','Ab3']),chords:SY(['D5','C5','Bb4','Ab4'],'maj7#5')},
+  {rh:[...DNA(['Gb4','E4','D4'],'maj7#5').map((e,i)=>i===11?{...e,tie:true}:e),E(3,1,['D4'])],lh:[...qs(['Gb3','E3']),E(2,2,['D3'])],chords:SY(['Gb4','E4','D4'],'maj7#5'),bar:'final'}]}),
+mk2({id:'ex2-m7b5-chords',short:'Half-diminished chords',title:'Half-diminished (m7♭5) chords',bar:43,systems:[2,2],blurb:'Half-diminished chords on each whole-tone step.',measures:wtChords('m7b5')}),
+mk2({id:'ex2-m7b5-arp',short:'Half-diminished arpeggios',title:'Half-diminished arpeggios',bar:47,systems:[2,2],blurb:'Up the scale, a turn at the top, then down from each 7th.',measures:[
+  {ts:'4/4',rh:UPA(W.up.slice(0,4),'m7b5'),lh:qs(W.bUp.slice(0,4)),chords:SY(W.up.slice(0,4),'m7b5')},
+  {rh:[...UPA(['Bb4','C5','D5'],'m7b5'),...s1618('Ab5','F5','D5',3)],lh:[...qs(['Bb3','C4']),E(2,2,['D4'])],chords:SY(['Bb4','C5','D5'],'m7b5')},
+  {rh:DNA(['C5','Bb4','G#4','F#4'],'m7b5'),lh:qs(['C4','Bb3','G#3','F#3']),chords:SY(['C5','Bb4','G#4','F#4'],'m7b5')},
+  {rh:[...DNA(['E4'],'m7b5'),E(1,3,['D4'])],lh:[E(0,1,['E3']),E(1,3,['D3'])],chords:SY(['E4'],'m7b5'),bar:'final'}]}),
+mk2({id:'ex2-m7b5-pedal',short:'Half-diminished over a pedal',title:'Half-diminished arpeggios over a pedal',bar:51,systems:[2,2],blurb:'The same line over the D pedal.',measures:[
+  {ts:'4/4',rh:[R(0,1),...UPA(['D4','E4','F#4'],'m7b5',1)],lh:[ped(P3,0,4)],chords:SY(['D4','E4','F#4'],'m7b5',1)},
+  {rh:[...UPA(['G#4','Bb4','C5'],'m7b5'),...s1618('D5','F5','Ab5',3)],lh:[ped(P3,0,4)],chords:SY(['G#4','Bb4','C5','D5'],'m7b5')},
+  {rh:DNA(['D5','C5','Bb4','G#4'],'m7b5'),lh:[ped(P3,0,4)],chords:SY(['D5','C5','Bb4','G#4'],'m7b5')},
+  {rh:[...DNA(['F#4','E4'],'m7b5'),E(2,2,['D4'])],lh:[E(0,4,P3)],chords:SY(['F#4','E4'],'m7b5'),bar:'final'}]}),
+mk2({id:'ex2-dim7-chords',short:'Diminished 7 chords',title:'Diminished 7 chords',bar:56,systems:[2,2],blurb:'Diminished 7 chords on the whole-tone scale, here spelled with A♯.',
+ measures:wtChords2('dim7',['D4','E4','F#4','G#4'],['D3','E3','F#3','G#3'],['A#4','C5','D5','C5'],['A#3','C4','D4','C4'],['A#4','G#4','F#4','E4'],['A#3','G#3','F#3','E3'])}),
+mk2({id:'ex2-dim7-arp',short:'Diminished 7 arpeggios',title:'Diminished 7 arpeggios',bar:60,systems:[2,2],blurb:'Up to the top D, then down through each chord from its 7th.',measures:[
+  {ts:'4/4',rh:UPA(['D4','E4','F#4','G#4'],'dim7'),lh:qs(['D3','E3','F#3','G#3']),chords:SY(['D4','E4','F#4','G#4'],'dim7')},
+  {rh:[...UPA(['A#4','C5'],'dim7'),...e816('D5','F5','G#5',2),...s16(['B5','G#5','F5','D5'],3)],lh:[...qs(['A#3','C4']),E(2,2,['D4'])],chords:SY(['A#4','C5','D5'],'dim7')},
+  {rh:s16(['A5','F#5','Eb5','C5','G5','E5','C#5','Bb4','F5','D5','B4','G#4','Eb5','C5','A4','F#4'],0),lh:qs(['C4','Bb3','G#3','F#3']),chords:cs_([[0,'C','dim7'],[1,'A#','dim7'],[2,'G#','dim7'],[3,'F#','dim7']])},
+  {rh:[...s16(['Db5','Bb4','G4','E4','B4','G#4','F4','D4'],0).map((e,i)=>i===7?{...e,tie:true}:e),E(2,2,['D4'])],lh:[E(0,1,['E3']),E(1,3,['D3'])],chords:cs_([[0,'E','dim7'],[1,'D','dim7']]),bar:'final'}]}),
+mk2({id:'ex2-dim7-pedal',short:'Diminished 7 over a pedal',title:'Diminished 7 arpeggios over a pedal',bar:64,systems:[2,2],blurb:'Straight up the scale over the pedal, then one continuous line down.',measures:[
+  {ts:'4/4',rh:UPA(['D4','E4','F#4','G#4'],'dim7'),lh:[ped(P3,0,4)],chords:SY(['D4','E4','F#4','G#4'],'dim7')},
+  {rh:[...UPA(['A#4','C5'],'dim7'),...s16(['D5','F5','G#5','B5','G#5','F5','D5','A5'],2)],lh:[ped(P3,0,4)],chords:cs_([[0,'A#','dim7'],[1,'C','dim7'],[2,'D','dim7'],[3.75,'C','dim7']])},
+  {rh:s16(['Gb5','Eb5','C5','G5','E5','C#5','A#4','F5','D5','B4','G#4','Eb5','C5','A4','F#4','C#5'],0),lh:[ped(P3,0,4)],chords:cs_([[.75,'A#','dim7'],[1.75,'G#','dim7'],[2.75,'F#','dim7'],[3.75,'E','dim7']])},
+  {rh:[...s16(['Bb4','G4','E4','D4'],0).map((e,i)=>i===3?{...e,tie:true}:e),E(1,3,['D4'])],lh:[E(0,4,P3)],bar:'final'}]})
+);
+
+// ===== Exercise 3: D major scale =====
+const G3='Exercise 3 · Taking It Out, Part 3';
+const GN3='Built on the D major scale (D E F♯ G A B C♯): the same chord types, now on every degree of a major scale, which pulls the colours further “out”.';
+const mk3=o=>mk(Object.assign({group:G3,groupNote:GN3},o));
+const M={up:['D4','E4','F#4','G4','A4','B4','C#5','D5'],bUp:['D3','E3','F#3','G3','A3','B3','C#4','D4'],dn:['D5','C#5','B4','A4','G4','F#4','E4','D4'],bDn:['D4','C#4','B3','A3','G3','F#3','E3','D3']};
+// chords: 4 bars of 4 quarter chords (D..G, A..D, D..A, G..D)
+const mjChords=(q,lastHalf)=>[
+ {ts:'4/4',rh:blk(M.up.slice(0,4),q),lh:qs(M.bUp.slice(0,4)),chords:SY(M.up.slice(0,4),q)},
+ {rh:blk(M.up.slice(4),q),lh:qs(M.bUp.slice(4)),chords:SY(M.up.slice(4),q)},
+ {rh:blk(M.dn.slice(0,4),q),lh:qs(M.bDn.slice(0,4)),chords:SY(M.dn.slice(0,4),q)},
+ {rh:lastHalf?[...blk(M.dn.slice(5,7),q),E(2,2,up('D4',q))]:blk(M.dn.slice(4),q),lh:lastHalf?[...qs(M.bDn.slice(5,7)),E(2,2,['D3'])]:qs(M.bDn.slice(4)),
+  chords:lastHalf?[...SY(M.dn.slice(5,7),q),{t:2,s:'D'+SYM[q]}]:SY(M.dn.slice(4),q),bar:'final'}];
+// arpeggios (minor 7 / half-dim / dim7 shape): 4 up, 3 up + D turn, 4 down from D, 3 down + D
+const mjArpA=(q,top8)=>[
+ {ts:'4/4',rh:UPA(M.up.slice(0,4),q),lh:qs(M.bUp.slice(0,4)),chords:SY(M.up.slice(0,4),q)},
+ {rh:[...UPA(M.up.slice(4,7),q),...e816(...up('D5',q).slice(0,3),3)],lh:qs(M.bUp.slice(4)),chords:SY(M.up.slice(4),q)},
+ {rh:DNA(['D5','C#5','B4','A4'],q),lh:qs(M.bDn.slice(0,4)),chords:SY(['D5','C#5','B4','A4'],q)},
+ {rh:[...DNA(['G4','F#4','E4'],q),E(3,1,['D4'])],lh:qs(M.bDn.slice(4)),chords:SY(['G4','F#4','E4'],q),bar:'final'}];
+// arpeggios (major 7 / maj7#5 shape): 4 up, 4 up to a held 7th, held 7th + 3 down, 4 down, D whole
+const mjArpB=(q)=>[
+ {ts:'4/4',rh:UPA(M.up.slice(0,4),q),lh:qs(M.bUp.slice(0,4)),chords:SY(M.up.slice(0,4),q)},
+ {rh:UPA(M.up.slice(4),q).map((e,i)=>i===15?{...e,tie:true}:e),lh:[...qs(M.bUp.slice(4,7)),E(3,1,['D4'],{tie:true})],chords:SY(M.up.slice(4),q)},
+ {rh:[E(0,1,[up('D5',q)[3]]),...DNA(['D5','C#5','B4'],q,1)],lh:[E(0,1,['D4']),...qs(['D4','C#4','B3'],1)],chords:SY(['D5','C#5','B4'],q,1)},
+ {rh:DNA(['A4','G4','F#4','E4'],q),lh:qs(['A3','G3','F#3','E3']),chords:SY(['A4','G4','F#4','E4'],q)},
+ {rh:[WH('D4')],lh:[WH('D3')],bar:'final'}];
+// pedal pages
+const mjPedA=(q,t3)=>[
+ {ts:'4/4',rh:[R(0,2),...UPA(['D4','E4'],q,2)],lh:[ped(P3,0,4)],chords:SY(['D4','E4'],q,2)},
+ {rh:UPA(['F#4','G4','A4','B4'],q),lh:[ped(P3,0,4)],chords:SY(['F#4','G4','A4','B4'],q)},
+ {rh:[...UPA(['C#5'],q),...e816(...up('D5',q).slice(0,3),1),...DNA(['D5','C#5'],q,2)],lh:[ped(P3,0,2),ped(P3,2,2)],chords:SY(['C#5','D5'],q).concat([{t:3,s:'C#'+SYM[q]}])},
+ {rh:DNA(['B4','A4','G4','F#4'],q),lh:[ped(P3,0,4)],chords:SY(['B4','A4','G4','F#4'],q)},
+ {rh:[...DNA(['E4'],q),E(1,3,['D4'])],lh:[E(0,4,P3)],chords:SY(['E4'],q),bar:'final'}];
+
+PHRASES.push(
+mk3({id:'ex3-intro',short:'Intro: D major scale',title:'Introduction: the D major scale',bar:2,systems:[2],blurb:'Both hands an octave apart, up the D major scale and back down.',measures:[
+  {ts:'4/4',rh:[...run(['D4','E4','F#4','G4'],0,'a'),...run(['A4','B4','C#5','D5'],2,'b')],lh:[...run(['D3','E3','F#3','G3'],0,'a'),...run(['A3','B3','C#4','D4'],2,'b')]},
+  {rh:[...run(['C#5','B4','A4','G4'],0,'a'),...run(['F#4','E4'],2,'b'),E(3,1,['D4'])],lh:[...run(['C#4','B3','A3','G3'],0,'a'),...run(['F#3','E3'],2,'b'),E(3,1,['D3'])],bar:'final'}]}),
+mk3({id:'ex3-m7-chords',short:'Minor 7 chords',title:'Minor 7 chords',bar:4,systems:[2,2],blurb:'A minor 7 chord on every degree of D major.',
+ measures:[...mjChords('m7',true).slice(0,2),{rh:blk(['C#5','B4','A4','G4'],'m7'),lh:qs(['C#4','B3','A3','G3']),chords:SY(['C#5','B4','A4','G4'],'m7')},
+  {rh:[...blk(['F#4','E4'],'m7'),E(2,2,up('D4','m7'))],lh:[...qs(['F#3','E3']),E(2,2,['D3'])],chords:[...SY(['F#4','E4'],'m7'),{t:2,s:'Dm7'}],bar:'final'}]}),
+mk3({id:'ex3-m7-arp',short:'Minor 7 arpeggios',title:'Minor 7 arpeggios',bar:8,systems:[2,2],blurb:'Up the scale in arpeggios, turning at the top D, then down from each 7th.',measures:[
+  {ts:'4/4',rh:UPA(M.up.slice(0,4),'m7'),lh:qs(M.bUp.slice(0,4)),chords:SY(M.up.slice(0,4),'m7')},
+  {rh:[...UPA(M.up.slice(4,7),'m7'),...e816('D5','F5','A5',3)],lh:[...qs(M.bUp.slice(4,7)),E(3,1,['D4'],{tie:true})],chords:SY(M.up.slice(4),'m7')},
+  {rh:DNA(['D5','C#5','B4','A4'],'m7'),lh:qs(['D4','C#4','B3','A3']),chords:SY(['D5','C#5','B4','A4'],'m7')},
+  {rh:[...DNA(['G4','F#4','E4'],'m7'),E(3,1,['D4'])],lh:qs(['G3','F#3','E3','D3']),chords:SY(['G4','F#4','E4'],'m7'),bar:'final'}]}),
+mk3({id:'ex3-m7-pedal',short:'Minor 7 over a pedal',title:'Minor 7 arpeggios over a pedal',bar:12,systems:[2,2,1],blurb:'From beat 3 over the D pedal, up through C♯ minor 7, a turn on D, and back down.',measures:mjPedA('m7')}),
+mk3({id:'ex3-maj7-chords',short:'Major 7 chords',title:'Major 7 chords',bar:18,systems:[2,2],blurb:'Major 7 chords on every degree of D major (look out for E♯ and B♯).',measures:mjChords('maj7').map((m,i)=>i===3?{...m,rh:blk(['G4','F#4','E4','D4'],'maj7'),lh:qs(['G3','F#3','E3','D3']),chords:SY(['G4','F#4','E4','D4'],'maj7')}:i===2?{...m,rh:blk(['D5','C#5','B4','A4'],'maj7'),lh:qs(['D4','C#4','B3','A3']),chords:SY(['D5','C#5','B4','A4'],'maj7')}:m)}),
+mk3({id:'ex3-maj7-arp',short:'Major 7 arpeggios',title:'Major 7 arpeggios',bar:22,systems:[2,2,1],blurb:'Up to a held C♯, then down from each 7th.',measures:mjArpB('maj7')}),
+mk3({id:'ex3-maj7-pedal',short:'Major 7 over a pedal',title:'Major 7 arpeggios over a pedal',bar:27,systems:[2,2,1],blurb:'From beat 3 over the D pedal, a turn on D, and back down.',measures:mjPedA('maj7')}),
+mk3({id:'ex3-maj7s5-chords',short:'Major 7♯5 chords',title:'Major 7♯5 chords',bar:33,systems:[2,2],blurb:'Augmented major 7 chords on every degree of D major. Double sharps are shown as their plain-note equivalents.',measures:mjChords('maj7#5').map((m,i)=>i===2?{...m,rh:blk(['D5','C#5','B4','A4'],'maj7#5'),lh:qs(['D4','C#4','B3','A3']),chords:SY(['D5','C#5','B4','A4'],'maj7#5')}:i===3?{...m,rh:blk(['G4','F#4','E4','D4'],'maj7#5'),lh:qs(['G3','F#3','E3','D3']),chords:SY(['G4','F#4','E4','D4'],'maj7#5')}:m)}),
+mk3({id:'ex3-maj7s5-arp',short:'Major 7♯5 arpeggios',title:'Major 7♯5 arpeggios',bar:37,systems:[2,2,1],blurb:'Up to a held C♯, then down from each 7th.',measures:mjArpB('maj7#5')}),
+mk3({id:'ex3-maj7s5-pedal',short:'Major 7♯5 over a pedal',title:'Major 7♯5 arpeggios over a pedal',bar:42,systems:[2,2,1],blurb:'From beat 2 over the D pedal, a turn on D, and down.',measures:[
+  {ts:'4/4',rh:[R(0,1),...UPA(['D4','E4','F#4'],'maj7#5',1)],lh:[ped(P3,0,4)],chords:SY(['D4','E4','F#4'],'maj7#5',1)},
+  {rh:UPA(['G4','A4','B4','C#5'],'maj7#5'),lh:[ped(P3,0,4)],chords:SY(['G4','A4','B4','C#5'],'maj7#5')},
+  {rh:[...e816(...up('D5','maj7#5').slice(0,3),0),...DNA(['D5','C#5','B4'],'maj7#5',1)],lh:[ped(P3,0,1),ped(P3,1,3)],chords:SY(['D5','C#5','B4'],'maj7#5').map((c,i)=>i?{...c,t:c.t+1}:c)},
+  {rh:DNA(['A4','G4','F#4','E4'],'maj7#5'),lh:[ped(P3,0,4)],chords:SY(['A4','G4','F#4','E4'],'maj7#5')},
+  {rh:[WH('D4')],lh:[E(0,4,P3)],bar:'final'}]}),
+mk3({id:'ex3-m7b5-chords',short:'Half-diminished chords',title:'Half-diminished (m7♭5) chords',bar:48,systems:[2,2],blurb:'Half-diminished chords on every degree of D major.',measures:mjChords('m7b5').map((m,i)=>i===2?{...m,rh:blk(['D5','C#5','B4','A4'],'m7b5'),lh:qs(['D4','C#4','B3','A3']),chords:SY(['D5','C#5','B4','A4'],'m7b5')}:i===3?{...m,rh:blk(['G4','F#4','E4','D4'],'m7b5'),lh:qs(['G3','F#3','E3','D3']),chords:SY(['G4','F#4','E4','D4'],'m7b5')}:m)}),
+mk3({id:'ex3-m7b5-arp',short:'Half-diminished arpeggios',title:'Half-diminished arpeggios',bar:52,systems:[2,2],blurb:'Up the scale, a turn on D, then down from each 7th.',measures:mjArpA('m7b5')}),
+mk3({id:'ex3-m7b5-pedal',short:'Half-diminished over a pedal',title:'Half-diminished arpeggios over a pedal',bar:56,systems:[2,2,1],blurb:'From beat 3 over the D pedal, a turn on D, and back down.',measures:mjPedA('m7b5')}),
+mk3({id:'ex3-dim7-chords',short:'Diminished 7 chords',title:'Diminished 7 chords',bar:62,systems:[2,2],blurb:'Diminished 7 chords on every degree of D major.',measures:mjChords('dim7').map((m,i)=>i===2?{...m,rh:blk(['D5','C#5','B4','A4'],'dim7'),lh:qs(['D4','C#4','B3','A3']),chords:SY(['D5','C#5','B4','A4'],'dim7')}:i===3?{...m,rh:blk(['G4','F#4','E4','D4'],'dim7'),lh:qs(['G3','F#3','E3','D3']),chords:SY(['G4','F#4','E4','D4'],'dim7')}:m)}),
+mk3({id:'ex3-dim7-arp',short:'Diminished 7 arpeggios',title:'Diminished 7 arpeggios',bar:66,systems:[2,2],blurb:'Up the scale, a turn on D, then down from each 7th.',measures:mjArpA('dim7')}),
+(()=>{const q='dim7',st=['B5','Ab5','F5','D5',...['C#5','B4','A4','G4','F#4','E4'].flatMap(r=>dn(r,q))];
+ return mk3({id:'ex3-dim7-pedal',short:'Diminished 7 over a pedal',title:'Diminished 7 arpeggios over a pedal',bar:70,systems:[2,2,1],blurb:'Up over the pedal to a top D, then a continuous line down through every chord, with a syncopated push in the left hand.',measures:[
+  {ts:'4/4',rh:[R(0,2),...UPA(['D4','E4'],q,2)],lh:[ped(P3,0,4)],chords:SY(['D4','E4'],q,2)},
+  {rh:UPA(['F#4','G4','A4','B4'],q),lh:[ped(P3,0,4)],chords:SY(['F#4','G4','A4','B4'],q)},
+  {rh:[...UPA(['C#5'],q),...e816('D5','F5','Ab5',1),...s16(['B5','D6',...st.slice(0,6)],2)],lh:[ped(P3,0,3),E(3,.25,P3,{beam:'p'}),E(3.25,.75,P3,{beam:'p',tie:true})],chords:cs_([[0,'C#',q],[1,'D',q],[3.5,'C#',q]])},
+  {rh:s16(st.slice(6,22),0),lh:[ped(P3,0,4)],chords:cs_([[.5,'B',q],[1.5,'A',q],[2.5,'G',q],[3.5,'F#',q]])},
+  {rh:[...s16(st.slice(22),0),E(1.5,.5,['D4'],{beam:'k1',tie:true}),E(2,2,['D4'])],lh:[E(0,4,P3)],chords:cs_([[.5,'E',q]]),bar:'final'}]})})()
+);
+}
 </script>
 <script>
 {
@@ -202,7 +477,7 @@ const accTxt=a=>a>0?'♯'.repeat(a):a<0?'♭'.repeat(-a):'';
 const parse=s=>{const m=/^([A-G])(bb|b|#|x)?(-?\d)$/.exec(s);const a={bb:-2,b:-1,'#':1,x:2}[m[2]]||0,l=LET.indexOf(m[1]),o=+m[3];return{l,a,o,p:l+7*o,midi:12*(o+1)+NAT[l]+a}};
 const parseName=s=>{const l=LET.indexOf(s[0]),a=s.slice(1)==='#'?1:s.slice(1)==='b'?-1:0;return{l,a}};
 
-const LEVELS=[['beginner','Beginner'],['intermediate','Intermediate'],['advanced','Advanced']];
+const LEVELS=[['beginner','Beginner'],['intermediate','Intermediate'],['advanced','Advanced'],['exercises','Exercises']];
 const st={pc:2,oct:0,own:{},mode:'written',level:'beginner',theme:'auto'};
 const hostTheme=document.documentElement.getAttribute('data-theme');
 try{const s=JSON.parse(localStorage.getItem('phraseKeys')||'null');if(s&&typeof s.pc==='number')Object.assign(st,s)}catch(e){}
@@ -219,17 +494,21 @@ const CONV={'major>minor':{l:[2,5],from:0,to:-1,pc:{4:3,9:8}},'minor>major':{l:[
 const ROM=['I','II','III','IV','V','VI','VII'];
 
 // transposition context for one phrase
-function ctx(written,mode,pc,oct){
-  const T=parseName(SPELL[mode][pc]);
-  const sig=FIF[T.l]+7*T.a-(mode==='minor'?3:0);
+function ctx(written,mode,pc,oct,home='C',keyless=false){
+  const T=parseName(SPELL[mode][pc]),H=parseName(home),hp=(NAT[H.l]+H.a+12)%12;
+  const sig=keyless?0:FIF[T.l]+7*T.a-(mode==='minor'?3:0);
   const keyAcc=l=>sig>0&&SH.slice(0,sig).includes(LET[l])?1:sig<0&&FL.slice(0,-sig).includes(LET[l])?-1:0;
-  let sh=pc>6?pc-12:pc;sh+=12*oct;
-  const tm=60+sh,tp=T.l+7*(Math.floor((tm-T.a)/12)-1),dp=tp-28;
+  const rel=(pc-hp+12)%12;let sh=rel>6?rel-12:rel;sh+=12*oct;
+  const tm=60+hp+sh,tp=T.l+7*(Math.floor((tm-T.a)/12)-1),dp=tp-(H.l+28);
   const cv=written!==mode?CONV[written+'>'+mode]:null;
   const fix=(l,a,c)=>c&&cv&&cv.l.includes(l)&&a===cv.from?cv.to:a;
   const mp=p=>cv&&cv.pc[p]!==undefined?cv.pc[p]:p;
-  const note=(s,c=true)=>{const n=parse(s),na=fix(n.l,n.a,c),p=n.p+dp,l=((p%7)+7)%7,midi=n.midi+(na-n.a)+sh,nat=12*(Math.floor(p/7)+1)+NAT[l];return{p,l,a:midi-nat,midi}};
-  const spell=(l0,a0)=>{const l=(l0+T.l)%7;let a=(NAT[l0]+a0+pc-NAT[l])%12;a=((a+18)%12)-6;return LET[l]+accTxt(a)};
+  const note=(s,c=true)=>{const n=parse(s),na=fix(n.l,n.a,c),midi=n.midi+(na-n.a)+sh;let p=n.p+dp;
+    const at=p=>{const l=((p%7)+7)%7;return midi-(12*(Math.floor(p/7)+1)+NAT[l])};
+    while(at(p)>=2)p++;while(at(p)<=-2)p--;            // respell double sharps/flats
+    return{p,l:((p%7)+7)%7,a:at(p),midi}};
+  const spell=(l0,a0)=>{const tpc=((NAT[l0]+a0+pc-hp)%12+12)%12;let l=((l0+T.l-H.l)%7+7)%7;const acc=l=>((tpc-NAT[l])%12+18)%12-6;
+    let a=acc(l);if(a>=2){l=(l+1)%7;a=acc(l)}else if(a<=-2){l=(l+6)%7;a=acc(l)}return LET[l]+accTxt(a)};
   const pn=s=>parseName(s.length>1&&'#b'.includes(s[1])?s.slice(0,2):s[0]);
   // convert a chord (root letter/alter + quality) if it is diatonic to the written scale
   const conv=(l,a,q)=>{const ints=QT[q],rp=(NAT[l]+a+12)%12;
@@ -258,7 +537,7 @@ function engrave(ph,K,pid){
   for(let si=0;si<ph.systems.length;si++){
     const ms=ph.measures.slice(bi,bi+ph.systems[si]),first=bi;bi+=ph.systems[si];
     const n=Math.abs(K.sig),hdr=X0+44+n*10+8+(si===0&&ph.time?28:0),mx=hdr+8;
-    const ws=ms.map(m=>m.w||1),wsum=ws.reduce((a,b)=>a+b,0),unit=(XE-mx)/wsum,mws=ws.map(w=>w*unit),mxs=ws.map((w,i)=>mx+unit*ws.slice(0,i).reduce((a,b)=>a+b,0));
+    const ws=ms.map(m=>m.w||(ph.autoW?(m.len||4)/4+(m.ts?.1:0):1)),wsum=ws.reduce((a,b)=>a+b,0),unit=(XE-mx)/wsum,mws=ws.map(w=>w*unit),mxs=ws.map((w,i)=>mx+unit*ws.slice(0,i).reduce((a,b)=>a+b,0));
     // draw one staff into local coords (staff top = 0)
     const staff=(clef)=>{
       const ext={min:0,max:40},tr=y=>{ext.min=Math.min(ext.min,y);ext.max=Math.max(ext.max,y);return y};
@@ -268,12 +547,14 @@ function engrave(ph,K,pid){
       s+=`<text x="${X0+6}" y="${clef==='t'?38:25}" font-family="NotoMusic" font-size="40">${clef==='t'?'𝄞':'𝄢'}</text>`;
       const tp=K.sig>0?[38,35,39,36,33,37,34]:[34,37,33,36,32,35,31];
       for(let i=0;i<n;i++)s+=`<text x="${X0+44+i*10}" y="${yf(tp[i]-(clef==='t'?0:14))+(K.sig>0?5:6)}" font-family="NotoMusic" font-size="30">${K.sig>0?'♯':'♭'}</text>`;
-      if(si===0&&ph.time)s+=`<g font-family="Spectral,Georgia,serif" font-weight="600" font-size="27" text-anchor="middle"><text x="${hdr-14}" y="19">4</text><text x="${hdr-14}" y="39">4</text></g>`;
+      const tsg=(x,ts)=>{const[nu,de]=(ts||'4/4').split('/');return`<g font-family="Spectral,Georgia,serif" font-weight="600" font-size="27" text-anchor="middle"><text x="${x}" y="19">${nu}</text><text x="${x}" y="39">${de}</text></g>`};
+      if(si===0&&ph.time)s+=tsg(hdr-14,ph.ts||ms[0].ts);
       ms.forEach((m,j)=>{
-        const len=m.len||4,x0=mxs[j],mw=mws[j],xt=t=>x0+26+t/len*(mw-40);
+        const len=m.len||4,x0=mxs[j],mw=mws[j],tso=m.ts&&!(si===0&&j===0&&ph.time)?24:0,xt=t=>x0+26+tso+t/len*(mw-40-tso);
+        if(tso)s+=tsg(x0+14,m.ts);
         const evs=(clef==='t'?m.rh:m.lh)||[];const state={};
         // prepare notes with accidentals
-        const P=evs.map(e=>{if(e.rest)return{...e,x:xt(e.t+(e.d>=1?.25:0))};const ns=e.n.map(n=>K.note(n,e._cv)).sort((a,b)=>b.p-a.p);
+        const P=evs.map(e=>{if(e.rest)return{...e,x:e.d>=len?x0+mw/2:xt(e.t+(e.d>=1?.25:0))};const ns=e.n.map(n=>K.note(n,e._cv)).sort((a,b)=>b.p-a.p);
           ns.forEach(q=>{const exp=q.p in state?state[q.p]:K.keyAcc(q.l);q.show=q.a!==exp;if(q.show)state[q.p]=q.a});return{...e,ns,x:xt(e.t)}});
         const heads=(e,dir)=>{let r='';const open=e.d>=2,whole=e.d>=4,dx=new Map();
           if(dir<0||whole){const asc=[...e.ns].reverse();let pd=false;for(let i=1;i<asc.length;i++){if(asc[i].p-asc[i-1].p===1&&!pd){dx.set(asc[i],whole?16:12.2);pd=true}else pd=false}}
@@ -299,16 +580,18 @@ function engrave(ph,K,pid){
           let off=d>0?-1e9:1e9;tipY.forEach((y,i)=>{const need=y+d*32-k*(sx[i]-sx[0]);off=d>0?Math.max(off,need):Math.min(off,need)});
           const by=i=>off+k*(sx[i]-sx[0]);
           g.forEach((e,i)=>{e.done=1;s+=heads(e,d)+ln(sx[i],rootY[i],sx[i],tr(by(i)),1.3);e.low=Math.max(rootY[i]+6,by(i)+2)});
+          for(let i=0;i<g.length-1;i++)if(g[i].d<=.25&&g[i+1].d<=.25){const o=d*8;s+=`<polygon points="${sx[i]-.6},${by(i)-o} ${sx[i+1]+.6},${by(i+1)-o} ${sx[i+1]+.6},${by(i+1)-o-d*5} ${sx[i]-.6},${by(i)-o-d*5}" fill="${INK}"/>`}
+          for(let i=0;i<g.length;i++)if(g[i].d<=.25&&!(g[i-1]&&g[i-1].d<=.25)&&!(g[i+1]&&g[i+1].d<=.25)){const o=d*8,x2=i<g.length-1?sx[i]+9:sx[i]-9,k2=(x2-sx[i])*k;s+=`<polygon points="${sx[i]},${by(i)-o} ${x2},${by(i)-o+k2} ${x2},${by(i)-o+k2-d*5} ${sx[i]},${by(i)-o-d*5}" fill="${INK}"/>`}
           const L=g.length-1;s+=`<polygon points="${sx[0]-.6},${by(0)} ${sx[L]+.6},${by(L)} ${sx[L]+.6},${by(L)-d*5} ${sx[0]-.6},${by(0)-d*5}" fill="${INK}"/>`;tr(by(0)-d*5);tr(by(L)-d*5);
         });
         P.forEach((e,i)=>{
-          if(e.rest){if(e.d>=2){s+=`<rect x="${e.x-6}" y="15" width="12" height="5" fill="${INK}"/>`+ln(e.x-9,20,e.x+9,20,1.2);return}const g=e.d>=1?'𝄽':'𝄾';s+=`<text x="${e.x}" y="${e.d>=1?20:22}" text-anchor="middle" font-family="NotoMusic" font-size="40">${g}</text>`;return}
+          if(e.rest){if(e.d>=4){s+=`<rect x="${e.x-6}" y="10" width="12" height="5" fill="${INK}"/>`+ln(e.x-9,10,e.x+9,10,1.2);return}if(e.d>=2){s+=`<rect x="${e.x-6}" y="15" width="12" height="5" fill="${INK}"/>`+ln(e.x-9,20,e.x+9,20,1.2);return}const g=e.d>=1?'𝄽':'𝄾';s+=`<text x="${e.x}" y="${e.d>=1?20:22}" text-anchor="middle" font-family="NotoMusic" font-size="40">${g}</text>`;return}
           if(!e.done){const d=dirOf(e.ns);s+=heads(e,d);
             if(e.d<4){const sx=e.x+(d>0?-5.6:5.6),top=yf(e.ns[0].p),bot=yf(e.ns[e.ns.length-1].p),end=tr(d>0?bot+34:top-34);
               s+=ln(sx,d>0?top:bot,sx,end,1.3);
               if(e.d<1)s+=d>0?`<path d="M${sx} ${end} c1 -9 12 -11 10 -24 c3 9 -3 13 -10 17z" fill="${INK}"/>`:`<path d="M${sx} ${end} c1 9 12 11 10 24 c3 -9 -3 -13 -10 -17z" fill="${INK}"/>`;
               e.low=Math.max(bot+6,d>0?end:0)}else e.low=yf(e.ns[e.ns.length-1].p)+6}
-          if(e.tie){const nx=P.slice(i+1).find(q=>!q.rest);if(nx){const d=dirOf(e.ns);e.ns.forEach((q,qi)=>{const y=yf(q.p),u=e.ns.length>1?(qi===0?-1:1):-d,y0=y+u*6,x1=e.x+5,x2=nx.x-5,xm=(x1+x2)/2;
+          if(e.tie){const nx=P.slice(i+1).find(q=>!q.rest),endX=nx?nx.x-5:x0+mw-3;{const d=dirOf(e.ns);e.ns.forEach((q,qi)=>{const y=yf(q.p),u=e.ns.length>1?(qi===0?-1:1):-d,y0=y+u*6,x1=e.x+(e.d>=4?9:5),x2=endX,xm=(x1+x2)/2;
             s+=`<path d="M${x1} ${y0} Q${xm} ${y0+u*9} ${x2} ${y0} Q${xm} ${y0+u*6} ${x1} ${y0}Z" fill="${INK}"/>`;tr(y0+u*9)})}}
           if(e.f||e.txt||e.lab)fing.push(e);
         });
@@ -327,9 +610,9 @@ function engrave(ph,K,pid){
     const tT=top,bT=grand?tT+Math.max(t.ext.max,40)+Math.max(46,-b.ext.min+28):0;
     let bottom=grand?bT+b.ext.max:tT+t.ext.max;
     // chord symbols
-    let sym='';ms.forEach((m,j)=>{const len=m.len||4,x0=mxs[j],mw=mws[j],xt=tt=>x0+26+tt/len*(mw-40);
-      (m.chords||[]).forEach(c=>{const C=K.chord(c.s);const sup=C.q.replace(/^m(?!aj)/,''),mm=C.q.startsWith('m')&&!C.q.startsWith('maj')?'m':'';
-        sym+=`<text x="${xt(c.t)-6}" y="${tT+chordY}" font-family="Spectral,Georgia,serif" font-weight="600" font-size="20">${C.root}${mm}${sup?`<tspan font-size="13" dy="-8">${sup}</tspan>`:''}${C.bass?`<tspan ${sup?'dy="8"':''}>/${C.bass}</tspan>`:''}</text>`});
+    let sym='';ms.forEach((m,j)=>{const len=m.len||4,x0=mxs[j],mw=mws[j],tso=m.ts&&!(si===0&&j===0&&ph.time)?24:0,xt=tt=>x0+26+tso+tt/len*(mw-40-tso);
+      (m.chords||[]).forEach(c=>{const C=K.chord(c.s);const sup=C.q.replace(/^m(?!aj)/,'').replace('#','♯').replace(/b(\d)/g,'♭$1'),mm=C.q.startsWith('m')&&!C.q.startsWith('maj')?'m':'';
+        sym+=`<text x="${xt(c.t)-6}" y="${tT+chordY}" font-family="Spectral,Georgia,serif" font-weight="600" font-size="${ph.symSize||20}">${C.root}${mm}${sup?`<tspan font-size="13" dy="-8">${sup}</tspan>`:''}${C.bass?`<tspan ${sup?'dy="8"':''}>/${C.bass}</tspan>`:''}</text>`});
       if(m.roman){const ry=bottom+26;m.roman.forEach(r=>{const R=K.roman(r.s),mm=/^m(?!aj)/.test(R.q)?'m':'',sup=R.q.replace(/^m(?!aj)/,'');
         sym+=`<text x="${xt(r.t)-(r.key?44:6)}" y="${ry}" font-family="Spectral,Georgia,serif" font-size="18" fill="#6b6d7a">${r.key?K.label+': ':''}${R.num}${mm}<tspan font-size="12" dy="-7">${sup}</tspan></text>`})}
       hl+=`<rect class="hl" data-m="${first+j}" x="${x0+3}" y="${tT+chordY-18}" width="${mw-6}" height="${(bottom-tT)-chordY+30}" rx="6" fill="#1d2bd8" opacity="0"/>`;
@@ -349,17 +632,20 @@ function engrave(ph,K,pid){
 const list=document.getElementById('list');
 const keyOf=ph=>st.own[ph.id]??st.pc;
 const modeOf=ph=>ph.fixedMode||st.mode==='written'?ph.mode:st.mode;
-const kOf=ph=>{const K=ctx(ph.mode,modeOf(ph),keyOf(ph),st.oct);prep(ph,K);return K};
+const kOf=ph=>{const K=ctx(ph.mode,modeOf(ph),keyOf(ph),st.oct,ph.home||'C',!!ph.keyless);prep(ph,K);return K};
 const nice=s=>s.replace('#','♯').replace(/(?<=^[A-G])b/,'♭');
 function build(){
-  const ps=PHRASES.filter(p=>(p.level||'beginner')===st.level);
-  list.innerHTML=ps.length?ps.map(ph=>`<section class="ph" id="${ph.id}">
-  <h2>${ph.title}</h2><div class="meta"><b data-k></b><span>${ph.bar?`Bars ${ph.bar}–${ph.bar+ph.measures.length-1} · `:''}written in C ${ph.mode}${ph.fixedMode?' · chord-type study, mode stays as written':''}</span>${ph.sub?`<span><i>${ph.sub}</i></span>`:''}</div>
-  <p>${ph.blurb}</p><div class="sheet" data-sheet></div>
-  <div class="tools"><label for="sel-${ph.id}">Key for this phrase</label><select id="sel-${ph.id}" data-own="${ph.id}"></select>
-  <button type="button" data-play="${ph.id}">▶ Play</button><button type="button" data-copy="${ph.id}">Copy SVG</button><span class="msg" aria-live="polite"></span></div></section>`).join('')
-  :`<section class="ph"><h2>Advanced</h2><p>No advanced phrases yet. They will appear here, with the same key and mode controls, once they are added.</p></section>`;
-  document.getElementById('toc').innerHTML=ps.map(p=>`<a href="#${p.id}" data-jump="${p.id}">${p.title}</a>`).join('');
+  const ps=PHRASES.filter(p=>(p.level||'beginner')===st.level);let lastG='';
+  const card=ph=>{const g=ph.group&&ph.group!==lastG?`<header class="grp"><h2>${ph.group}</h2>${ph.groupNote?`<p>${ph.groupNote}</p>`:''}</header>`:'';lastG=ph.group||lastG;
+   return g+`<section class="ph" id="${ph.id}">
+  <h2>${ph.title}</h2><div class="meta"><b data-k></b><span>${ph.bar?`Bars ${ph.bar}–${ph.bar+ph.measures.length-1} · `:''}${ph.keyless?`written starting on ${ph.home} · no key signature`:`written in C ${ph.mode}${ph.fixedMode?' · chord-type study, mode stays as written':''}`}</span>${ph.sub?`<span><i>${ph.sub}</i></span>`:''}</div>
+  ${ph.blurb?`<p>${ph.blurb}</p>`:''}<div class="sheet" data-sheet></div>
+  <div class="tools"><label for="sel-${ph.id}">${ph.keyless?'Start note for this section':'Key for this phrase'}</label><select id="sel-${ph.id}" data-own="${ph.id}"></select>
+  <button type="button" data-play="${ph.id}">▶ Play</button><button type="button" data-copy="${ph.id}">Copy SVG</button><span class="msg" aria-live="polite"></span></div></section>`};
+  const lvName=LEVELS.find(l=>l[0]===st.level)[1];
+  list.innerHTML=ps.length?ps.map(card).join('')
+  :`<section class="ph"><h2>${lvName}</h2><p>No ${lvName.toLowerCase()} phrases yet. They will appear here, with the same key and mode controls, once they are added.</p></section>`;
+  document.getElementById('toc').innerHTML=ps.map(p=>`<a href="#${p.id}" data-jump="${p.id}">${p.short||p.title}</a>`).join('');
   draw();
 }
 function applyTheme(){const r=document.documentElement;if(st.theme==='auto'){if(hostTheme)r.setAttribute('data-theme',hostTheme);else r.removeAttribute('data-theme')}else r.setAttribute('data-theme',st.theme)}
@@ -371,9 +657,9 @@ function draw(){
   document.getElementById('keys').innerHTML=PCLBL.map((l,i)=>`<button type="button" data-pc="${i}" aria-pressed="${st.pc===i}">${l}</button>`).join('');
   document.getElementById('octs').innerHTML=[[-1,'Lower'],[0,'Middle'],[1,'Higher']].map(([o,l])=>`<button type="button" data-oct="${o}" aria-pressed="${st.oct===o}">${l}</button>`).join('');
   PHRASES.forEach(ph=>{const sec=document.getElementById(ph.id);if(!sec)return;const md=modeOf(ph),K=kOf(ph);
-    sec.querySelector('[data-k]').textContent=nice(K.tonic)+' '+md;
+    sec.querySelector('[data-k]').textContent=ph.keyless?'Starts on '+nice(K.tonic):nice(K.tonic)+' '+md;
     sec.querySelector('[data-sheet]').innerHTML=engrave(ph,K,ph.id);
-    const sel=sec.querySelector('select');sel.innerHTML=`<option value="">Same as page</option>`+SPELL[md].map((n,i)=>`<option value="${i}">${nice(n)} ${md}</option>`).join('');
+    const sel=sec.querySelector('select');sel.innerHTML=`<option value="">Same as page</option>`+SPELL[md].map((n,i)=>`<option value="${i}">${ph.keyless?'Start on '+nice(n):nice(n)+' '+md}</option>`).join('');
     sel.value=st.own[ph.id]??''});
   try{localStorage.setItem('phraseKeys',JSON.stringify(st))}catch(e){}
   if(location.hash.slice(1)!==st.level)history.replaceState(null,'','#'+st.level);
@@ -402,10 +688,10 @@ async function play(id,btn){
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume()}catch(e){btn.parentNode.querySelector('.msg').textContent='Audio is not available here.';return}
   const ph=PHRASES.find(p=>p.id===id),K=kOf(ph),beat=60/tempo.value,t0=ac.currentTime+.1;let at=0;
   const sec=document.getElementById(id);
+  ['rh','lh'].forEach(k=>{const v=k==='rh'?.15:.07,L=[];let o=0;ph.measures.forEach(m=>{(m[k]||[]).forEach(e=>{if(!e.rest)L.push({...e,t:o+e.t})});o+=m.len||4});
+    L.forEach((e,i)=>{if(e.skip)return;let d=e.d,c=e;while(c.tie){const nx=L.find((q,j)=>j>L.indexOf(c)&&q.t>=c.t+c.d-1e-6);if(!nx)break;nx.skip=1;d=nx.t+nx.d-e.t;c=nx}
+      e.n.forEach(s=>tone(K.note(s,e._cv).midi,t0+e.t*beat,d*beat*.95,v/Math.sqrt(e.n.length)))})});
   ph.measures.forEach((m,mi)=>{const tm=t0+at*beat;
-    [[m.rh,.15],[m.lh,.07]].forEach(([evs,v])=>{if(!evs)return;let skip=false;evs.forEach((e,i)=>{if(e.rest)return;if(skip){skip=false;return}
-      let d=e.d;if(e.tie){const nx=evs.slice(i+1).find(q=>!q.rest);if(nx){d+=nx.d;skip=true}}
-      e.n.forEach(s=>tone(K.note(s,e._cv).midi,tm+e.t*beat,d*beat*.95,v/Math.sqrt(e.n.length)))})});
     timers.push(setTimeout(()=>{sec.querySelectorAll('.hl').forEach(r=>r.setAttribute('opacity',+r.dataset.m===mi?.08:0))},(tm-ac.currentTime)*1000));
     at+=m.len||4});
   timers.push(setTimeout(stop,(t0+at*beat-ac.currentTime)*1000+300));playing=id;btn.textContent='■ Stop';
